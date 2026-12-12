@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: Nexo ERP API
+  version: 0.1.0
+  description: API multiempresa para operaciones ERP. Los comprobantes son internos y no equivalen a factura electrónica DIAN.
+servers:
+  - url: http://localhost:8000/api
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      summary: Crea un usuario y su empresa inicial
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses: { '201': { description: Creado }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /auth/login:
+    post:
+      summary: Inicia sesión y devuelve un token Sanctum
+      security: []
+      responses: { '200': { description: Autenticado }, '422': { description: Credenciales inválidas } }
+  /dashboard:
+    get:
+      summary: KPIs de la empresa activa
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses: { '200': { description: KPIs y actividad } }
+  /products:
+    get:
+      summary: Lista productos de la empresa activa
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses: { '200': { description: Catálogo paginado } }
+    post:
+      summary: Crea un producto y registra su movimiento inicial
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses: { '201': { description: Producto creado }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /customers:
+    get: { summary: Lista clientes, responses: { '200': { description: Clientes paginados } } }
+    post: { summary: Crea un cliente, responses: { '201': { description: Cliente creado } } }
+  /suppliers:
+    get: { summary: Lista proveedores, responses: { '200': { description: Proveedores paginados } } }
+    post: { summary: Crea un proveedor, responses: { '201': { description: Proveedor creado } } }
+  /sales:
+    get: { summary: Lista ventas, responses: { '200': { description: Ventas paginadas } } }
+    post: { summary: Registra una venta atómica y descuenta inventario, responses: { '201': { description: Venta creada }, '422': { description: Stock insuficiente o validación inválida } } }
+  /sales/{sale}/receipt.pdf:
+    get: { summary: Descarga comprobante PDF interno, responses: { '200': { description: PDF; no es factura electrónica DIAN } } }
+  /sales/{sale}/ticket:
+    get: { summary: Genera ticket HTML optimizado para impresión térmica de 80 mm, responses: { '200': { description: HTML imprimible } } }
+  /employees/payroll-summary:
+    get: { summary: Resumen de pagos internos del periodo, responses: { '200': { description: Resumen de nómina } } }
+  /employees/payroll-runs/settle:
+    post: { summary: Liquida nómina del periodo y crea líneas y pagos pendientes, responses: { '201': { description: Nómina liquidada }, '422': { description: Periodo ya liquidado o inválido } } }
+  /finance/receivables:
+    get: { summary: Lista cuentas por cobrar de la empresa activa, responses: { '200': { description: CxC paginadas } } }
+  /finance/receivables/{receivable}/pay:
+    post: { summary: Registra un abono o pago de CxC, responses: { '200': { description: Saldo actualizado } } }
+  /finance/payables:
+    get: { summary: Lista cuentas por pagar de la empresa activa, responses: { '200': { description: CxP paginadas } } }
+  /finance/payables/{payable}/pay:
+    post: { summary: Registra un abono o pago de CxP, responses: { '200': { description: Saldo actualizado } } }
+  /employees/{employee}/schedules:
+    get: { summary: Lista el horario semanal del empleado, responses: { '200': { description: Horarios } } }
+    post: { summary: Crea o actualiza un día del horario, responses: { '201': { description: Horario guardado } } }
+  /employees/{employee}/documents:
+    get: { summary: Lista documentos laborales, responses: { '200': { description: Documentos } } }
+    post: { summary: Registra metadatos de un documento laboral, responses: { '201': { description: Documento registrado } } }
+  /finance/budgets:
+    get: { summary: Lista presupuestos, responses: { '200': { description: Presupuestos paginados } } }
+    post: { summary: Crea un presupuesto, responses: { '201': { description: Presupuesto creado } } }
+  /finance/bank-transactions/{transaction}/reconcile:
+    post: { summary: Marca un movimiento bancario como conciliado, responses: { '200': { description: Movimiento conciliado } } }
+  /finance/profit-and-loss:
+    get: { summary: Devuelve estado de resultados gerencial del periodo, responses: { '200': { description: Resultado financiero } } }
+  /reports/inventory.csv:
+    get: { summary: Exporta inventario a CSV compatible con Excel, responses: { '200': { description: Archivo CSV } } }
+  /reports/finance.csv:
+    get: { summary: Exporta movimientos financieros a CSV, responses: { '200': { description: Archivo CSV } } }
+  /reports/top-products:
+    get: { summary: Productos más vendidos, responses: { '200': { description: Ranking de productos } } }
+  /reports/top-customers:
+    get: { summary: Clientes frecuentes y de mayor valor, responses: { '200': { description: Ranking de clientes } } }
+  /inventory/transfers:
+    get: { summary: Lista traslados de inventario, responses: { '200': { description: Traslados paginados } } }
+    post: { summary: Ejecuta traslado atómico entre sucursales, responses: { '201': { description: Traslado creado }, '422': { description: Stock insuficiente o sucursal inválida } } }
+  /purchase-orders/prices:
+    get: { summary: Lista precios comparativos de proveedores, responses: { '200': { description: Precios paginados } } }
+    post: { summary: Registra o actualiza un precio de proveedor, responses: { '201': { description: Precio guardado } } }
+  /admin/users:
+    get: { summary: Lista usuarios de la empresa activa, responses: { '200': { description: Usuarios paginados } } }
+    post: { summary: Crea un usuario y membresía empresarial, responses: { '201': { description: Usuario creado } } }
+  /admin/roles:
+    get: { summary: Lista roles y permisos, responses: { '200': { description: Roles } } }
+    post: { summary: Crea un rol personalizado, responses: { '201': { description: Rol creado } } }
+  /admin/company:
+    get: { summary: Consulta configuración de la empresa, responses: { '200': { description: Empresa activa } } }
+    patch: { summary: Actualiza moneda, zona horaria y configuración empresarial, responses: { '200': { description: Empresa actualizada } } }
+  /admin/backups:
+    get: { summary: Lista copias locales disponibles, responses: { '200': { description: Copias de seguridad } } }
+    post: { summary: Ejecuta una copia de seguridad, responses: { '200': { description: Copia generada } } }
+  /admin/backups/restore:
+    post: { summary: Restaura una copia con confirmación explícita RESTORE, responses: { '200': { description: Copia restaurada } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    CompanyId: { name: X-Company-Id, in: header, required: true, schema: { type: integer } }
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password, password_confirmation, company_name]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 12 }
+        password_confirmation: { type: string }
+        company_name: { type: string }
+  responses:
+    ValidationError:
+      description: Error de validación
+      content: { application/json: { schema: { type: object } } }
